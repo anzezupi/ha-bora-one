@@ -70,6 +70,41 @@ class BoraOneZoneSensorDescription(SensorEntityDescription):
     remaining_time: bool = False
 
 
+# Shown by text and countdown sensors while the oven is online but the value
+# does not apply (no programme, no timer). Offline they are unknown.
+NOT_ACTIVE = "—"
+NO_COUNTDOWN = "--:--"
+
+
+def _text(attribute: str) -> Callable[[Cooktop], Any]:
+    def value(cooktop: Cooktop) -> Any:
+        if cooktop.oven is None or not cooktop.online:
+            return None
+        return getattr(cooktop.oven, attribute) or NOT_ACTIVE
+
+    return value
+
+
+def _countdown_of(attribute: str) -> Callable[[Cooktop], str | None]:
+    """mm:ss countdown of an oven time; unknown while the oven is offline."""
+
+    def value(cooktop: Cooktop) -> str | None:
+        if cooktop.oven is None or not cooktop.online:
+            return None
+        return _countdown(getattr(cooktop.oven, attribute))
+
+    return value
+
+
+def _countdown(seconds: int | None) -> str | None:
+    """Format a remaining time as mm:ss (h:mm:ss from one hour)."""
+    if seconds is None:
+        return NO_COUNTDOWN
+    minutes, secs = divmod(int(seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes:02d}:{secs:02d}"
+
+
 def _has_extractor(coordinator: BoraOneCoordinator) -> bool:
     return coordinator.has_extractor
 
@@ -161,13 +196,13 @@ COOKTOP_SENSORS: tuple[BoraOneSensorDescription, ...] = (
         key="oven_program_name",
         translation_key="oven_program_name",
         exists_fn=_is_oven,
-        value_fn=_oven("program_name"),
+        value_fn=_text("program_name"),
     ),
     BoraOneSensorDescription(
         key="oven_cooking_step",
         translation_key="oven_cooking_step",
         exists_fn=_is_oven,
-        value_fn=_oven("cooking_step"),
+        value_fn=_text("cooking_step"),
     ),
     BoraOneSensorDescription(
         key="oven_temperature",
@@ -235,6 +270,27 @@ COOKTOP_SENSORS: tuple[BoraOneSensorDescription, ...] = (
         remaining_time=True,
         exists_fn=_is_oven,
         value_fn=_oven("program_remaining"),
+    ),
+    BoraOneSensorDescription(
+        key="step_remaining",
+        translation_key="step_remaining",
+        entity_registry_enabled_default=False,
+        exists_fn=_is_oven,
+        value_fn=_countdown_of("step_remaining"),
+    ),
+    BoraOneSensorDescription(
+        key="program_remaining",
+        translation_key="program_remaining",
+        entity_registry_enabled_default=False,
+        exists_fn=_is_oven,
+        value_fn=_countdown_of("program_remaining"),
+    ),
+    BoraOneSensorDescription(
+        key="egg_timer_remaining",
+        translation_key="egg_timer_remaining",
+        entity_registry_enabled_default=False,
+        exists_fn=_is_oven,
+        value_fn=_countdown_of("egg_timer_remaining"),
     ),
     BoraOneSensorDescription(
         key="egg_timer_end",
@@ -328,6 +384,8 @@ async def async_setup_entry(
         for description in COOKTOP_SENSORS
         if description.exists_fn(coordinator)
     ]
+    if coordinator.is_oven and not coordinator.demo:
+        entities.append(BoraOneProgrammeResultSensor(coordinator))
     entities.extend(
         BoraOneZoneSensor(coordinator, position, description)
         for position in coordinator.positions
@@ -371,6 +429,32 @@ class BoraOneSensor(BoraOneEntity, _EndTimeSensor):
     def _handle_coordinator_update(self) -> None:
         self._update_value()
         super()._handle_coordinator_update()
+
+
+class BoraOneProgrammeResultSensor(BoraOneEntity, SensorEntity):
+    """Running, or how the last programme ended (finished / stopped).
+
+    Stays on finished or stopped until the next programme starts or the oven
+    switches off, so a dashboard shows what happened.
+    """
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["idle", "running", "finished", "stopped"]
+    _attr_translation_key = "programme_result"
+
+    def __init__(self, coordinator: BoraOneCoordinator) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, "programme_result")
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the programme result."""
+        oven = self.cooktop.oven
+        if oven is None or not self.cooktop.online:
+            return None
+        if oven.is_running:
+            return "running"
+        return self.coordinator.programme_result
 
 
 class BoraOneZoneSensor(BoraOneZoneEntity, _EndTimeSensor):
