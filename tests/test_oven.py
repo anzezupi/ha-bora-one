@@ -8,20 +8,27 @@ advertisement matches a real X BO (name "BORA X BO", manufacturer data 0x0B56
 from __future__ import annotations
 
 import struct
+from collections.abc import Iterator
 from types import SimpleNamespace
+from unittest.mock import PropertyMock, patch
+
+import pytest
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from custom_components.bora_one.ble import oven, wire
 from custom_components.bora_one.config_flow import async_pair_and_probe, is_bora, is_oven
 from custom_components.bora_one.const import CONF_MODE, DOMAIN, MODE_BLUETOOTH
 from custom_components.bora_one.mapper import map_oven
-from custom_components.bora_one.models import OvenOperatingState, OvenProgram
+from custom_components.bora_one.models import Cooktop, Oven, OvenOperatingState, OvenProgram
+from custom_components.bora_one.sensor import COOKTOP_SENSORS
 
 from custom_components.bora_one.ble.transport import BOND_UUID
 
@@ -101,6 +108,17 @@ RUNNING = dict(
     program_remaining=1500,
     core=(65.0, 41.5),
 )
+
+
+@pytest.fixture
+def entity_registry_enabled_by_default() -> Iterator[None]:
+    """Enable entities that are disabled by default (the countdowns)."""
+    with patch(
+        "homeassistant.helpers.entity.Entity.entity_registry_enabled_default",
+        new_callable=PropertyMock,
+        return_value=True,
+    ):
+        yield
 
 
 def oven_peer(peer: FakeBoraPeer, **kwargs) -> FakeBoraPeer:
@@ -193,7 +211,10 @@ def _state(hass: HomeAssistant, entity_id: str) -> str:
 
 
 async def test_oven_entities(
-    hass: HomeAssistant, bluetooth: FakeBluetooth, peer: FakeBoraPeer
+    hass: HomeAssistant,
+    bluetooth: FakeBluetooth,
+    peer: FakeBoraPeer,
+    entity_registry_enabled_by_default: None,
 ) -> None:
     """A running X BO shows temperatures and programme; only reads are sent."""
     oven_peer(peer, **RUNNING)
@@ -227,7 +248,33 @@ async def test_oven_entities(
     await hass.async_block_till_done()
     assert _state(hass, f"sensor.{P}_status") == "standby"
     assert _state(hass, f"binary_sensor.{P}_door") == "unknown"
+    # Readings that do not apply stay unknown, so no zeros reach the statistics.
     assert _state(hass, f"sensor.{P}_target_temperature") == "unknown"
+    assert _state(hass, f"sensor.{P}_target_core_temperature") == "unknown"
+    assert _state(hass, f"sensor.{P}_programme_end") == "unknown"
+    # Text and countdown sensors show a placeholder while the oven is online.
+    assert _state(hass, f"sensor.{P}_programme_name") == "—"
+    assert _state(hass, f"sensor.{P}_programme_remaining") == "--:--"
+
+
+def test_offline_text_sensors_are_unknown() -> None:
+    """Offline, the text and countdown sensors are unknown, not a placeholder."""
+    keys = {"oven_program_name", "oven_cooking_step", "step_remaining", "program_remaining"}
+    online = Cooktop(appliance_id="x", name="X BO", online=True, oven=Oven())
+    offline = Cooktop(appliance_id="x", name="X BO", online=False, oven=Oven())
+    for description in COOKTOP_SENSORS:
+        if description.key in keys:
+            assert description.value_fn(online) in ("—", "--:--")
+            assert description.value_fn(offline) is None
+
+
+def test_countdowns_disabled_by_default() -> None:
+    """The mm:ss countdowns change every second, so they are opt-in."""
+    by_key = {d.key: d for d in COOKTOP_SENSORS}
+    for key in ("step_remaining", "program_remaining", "egg_timer_remaining"):
+        assert by_key[key].entity_registry_enabled_default is False
+    for key in ("step_end", "program_end", "egg_timer_end"):
+        assert by_key[key].device_class is SensorDeviceClass.TIMESTAMP
 
 
 async def test_stop_program_button(
@@ -257,11 +304,112 @@ async def test_egg_timer(
 
     peer.push(oven.EGG_TIMER_STREAM, wire.uint(1, 300))
     await hass.async_block_till_done()
-    assert _state(hass, sensor) not in ("unknown", "unavailable")
+    end = dt_util.parse_datetime(_state(hass, sensor))
+    assert end is not None
+    assert 295 <= (end - dt_util.utcnow()).total_seconds() <= 305
 
     peer.push(oven.EGG_TIMER_STREAM, b"")
     await hass.async_block_till_done()
     assert _state(hass, sensor) == "unknown"
+
+
+async def test_countdown_and_stop_before_end(
+    hass: HomeAssistant,
+    bluetooth: FakeBluetooth,
+    peer: FakeBoraPeer,
+    entity_registry_enabled_by_default: None,
+) -> None:
+    """Remaining times show as mm:ss; the switch stops the programme just before its end."""
+    oven_peer(peer, **RUNNING)
+    stop_path = oven.CONTROL_SERVICE + "StopCurrentDeviceFunction"
+    peer.status[stop_path] = b""
+    await _setup(hass)
+    assert _state(hass, f"sensor.{P}_cooking_step_remaining") == "10:00"
+    assert _state(hass, f"sensor.{P}_programme_remaining") == "25:00"
+
+    # Switch off: nothing is stopped at the end.
+    peer.push(oven.STREAM_PATH, device_status(**{**RUNNING, "program_remaining": 1}))
+    await hass.async_block_till_done()
+    assert _state(hass, f"sensor.{P}_programme_remaining") == "00:01"
+    assert stop_path not in peer.requests
+
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": f"switch.{P}_stop_before_end_signal"}, blocking=True
+    )
+    peer.push(oven.STREAM_PATH, device_status(**{**RUNNING, "program_remaining": 3}))
+    await hass.async_block_till_done()
+    assert stop_path not in peer.requests
+    peer.push(oven.STREAM_PATH, device_status(**{**RUNNING, "program_remaining": 2}))
+    await hass.async_block_till_done()
+    assert peer.requests.count(stop_path) == 1
+    # Only once per programme.
+    peer.push(oven.STREAM_PATH, device_status(**{**RUNNING, "program_remaining": 1}))
+    await hass.async_block_till_done()
+    assert peer.requests.count(stop_path) == 1
+
+
+async def test_stop_before_end_step_time(
+    hass: HomeAssistant, bluetooth: FakeBluetooth, peer: FakeBoraPeer
+) -> None:
+    """Without a programme time, only manual cooking ends early, at the end of its step."""
+    stop_path = oven.CONTROL_SERVICE + "StopCurrentDeviceFunction"
+    oven_peer(peer, **{**RUNNING, "program_remaining": 0})
+    peer.status[stop_path] = b""
+    await _setup(hass)
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": f"switch.{P}_stop_before_end_signal"}, blocking=True
+    )
+
+    # Automatic programme: the end of the first step is not the end of the programme.
+    automatic = {**RUNNING, "program": 2, "program_remaining": 0}
+    peer.push(oven.STREAM_PATH, device_status(**{**automatic, "step_remaining": 2}))
+    await hass.async_block_till_done()
+    peer.push(oven.STREAM_PATH, device_status(**{**automatic, "step_remaining": 1}))
+    await hass.async_block_till_done()
+    assert stop_path not in peer.requests
+    # The next step starts: still running, not stopped.
+    peer.push(oven.STREAM_PATH, device_status(**{**automatic, "step_remaining": 900}))
+    await hass.async_block_till_done()
+    assert _state(hass, f"sensor.{P}_programme_result") == "running"
+
+    # Manual cooking: the step is the whole programme.
+    peer.push(oven.STREAM_PATH, device_status(state=1))
+    await hass.async_block_till_done()
+    manual = {**RUNNING, "program": 1, "program_remaining": 0}
+    peer.push(oven.STREAM_PATH, device_status(**{**manual, "step_remaining": 2}))
+    await hass.async_block_till_done()
+    assert peer.requests.count(stop_path) == 1
+
+
+async def test_programme_result(
+    hass: HomeAssistant, bluetooth: FakeBluetooth, peer: FakeBoraPeer
+) -> None:
+    """Programme result and event tell a finished programme from a cancelled one."""
+    oven_peer(peer, **RUNNING)
+    await _setup(hass)
+    result = f"sensor.{P}_programme_result"
+    assert _state(hass, result) == "running"
+    fired = []
+    hass.bus.async_listen("bora_one_event", lambda e: fired.append(e.data))
+    idle = {"state": 1}
+
+    # Cancelled with ten minutes left.
+    peer.push(oven.STREAM_PATH, device_status(**idle))
+    await hass.async_block_till_done()
+    assert _state(hass, result) == "stopped"
+    assert {"type": "programme_finished", "reason": "stopped"}.items() <= fired[-1].items()
+
+    # Runs to its end.
+    peer.push(oven.STREAM_PATH, device_status(**{**RUNNING, "program_remaining": 1}))
+    await hass.async_block_till_done()
+    peer.push(oven.STREAM_PATH, device_status(**idle))
+    await hass.async_block_till_done()
+    assert fired[-1]["reason"] == "finished"
+    assert _state(hass, result) == "finished"
+    # Stays until the next programme starts.
+    peer.push(oven.STREAM_PATH, device_status(**RUNNING))
+    await hass.async_block_till_done()
+    assert _state(hass, result) == "running"
 
 
 async def test_oven_switched_off(
