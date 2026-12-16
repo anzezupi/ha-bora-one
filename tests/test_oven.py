@@ -412,6 +412,34 @@ async def test_programme_result(
     assert _state(hass, result) == "running"
 
 
+async def test_programme_result_after_countdown_ran_out(
+    hass: HomeAssistant, bluetooth: FakeBluetooth, peer: FakeBoraPeer
+) -> None:
+    """An oven that still reports running with no time left has finished."""
+    oven_peer(peer, **RUNNING)
+    await _setup(hass)
+    result = f"sensor.{P}_programme_result"
+
+    # The countdown reaches 0 while the oven rings, then the screen is touched.
+    for remaining in (2, 1, 0, 0):
+        left = {"step_remaining": remaining, "program_remaining": remaining}
+        peer.push(oven.STREAM_PATH, device_status(**{**RUNNING, **left}))
+        await hass.async_block_till_done()
+    assert _state(hass, result) == "running"
+    peer.push(oven.STREAM_PATH, device_status(state=1))
+    await hass.async_block_till_done()
+    assert _state(hass, result) == "finished"
+
+    # A time that disappears early was removed: ending that programme is a stop.
+    for remaining in (600, 0):
+        left = {"step_remaining": remaining, "program_remaining": remaining}
+        peer.push(oven.STREAM_PATH, device_status(**{**RUNNING, **left}))
+        await hass.async_block_till_done()
+    peer.push(oven.STREAM_PATH, device_status(state=1))
+    await hass.async_block_till_done()
+    assert _state(hass, result) == "stopped"
+
+
 async def test_oven_switched_off(
     hass: HomeAssistant, bluetooth: FakeBluetooth, peer: FakeBoraPeer
 ) -> None:

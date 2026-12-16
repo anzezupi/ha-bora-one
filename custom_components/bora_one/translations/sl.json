@@ -116,6 +116,12 @@
       },
       "mid_front_assist_confirmation": {
         "name": "Sredina spredaj Assist čaka potrditev"
+      },
+      "door": {
+        "name": "Vrata"
+      },
+      "oven_filter_warning": {
+        "name": "Menjava filtra"
       }
     },
     "sensor": {
@@ -487,11 +493,86 @@
       },
       "mid_front_assist_target_temperature": {
         "name": "Sredina spredaj Assist ciljna temperatura"
+      },
+      "oven_program": {
+        "name": "Program",
+        "state": {
+          "none": "Brez programa",
+          "manual_cooking": "Ročna priprava",
+          "automatic_cooking": "Samodejni program",
+          "special_program": "Posebni program",
+          "cleaning": "Čiščenje"
+        }
+      },
+      "oven_program_name": {
+        "name": "Ime programa"
+      },
+      "oven_cooking_step": {
+        "name": "Korak priprave"
+      },
+      "oven_temperature": {
+        "name": "Temperatura v pečici"
+      },
+      "oven_target_temperature": {
+        "name": "Ciljna temperatura"
+      },
+      "oven_humidity": {
+        "name": "Vlažnost v pečici"
+      },
+      "oven_target_humidity": {
+        "name": "Ciljna vlažnost"
+      },
+      "core_temperature": {
+        "name": "Temperatura jedra"
+      },
+      "target_core_temperature": {
+        "name": "Ciljna temperatura jedra"
+      },
+      "step_end": {
+        "name": "Konec koraka priprave"
+      },
+      "program_end": {
+        "name": "Konec programa"
+      },
+      "program_progress": {
+        "name": "Napredek programa"
+      },
+      "operating_hours": {
+        "name": "Obratovalne ure"
+      },
+      "egg_timer_end": {
+        "name": "Konec kuhinjske ure"
+      },
+      "step_remaining": {
+        "name": "Preostali čas koraka"
+      },
+      "program_remaining": {
+        "name": "Preostali čas programa"
+      },
+      "egg_timer_remaining": {
+        "name": "Preostali čas kuhinjske ure"
+      },
+      "programme_result": {
+        "name": "Rezultat programa",
+        "state": {
+          "idle": "V mirovanju",
+          "running": "Poteka",
+          "finished": "Končan",
+          "stopped": "Prekinjen"
+        }
       }
     },
     "switch": {
       "bluetooth_connection": {
         "name": "Dovoli Bluetooth povezavo"
+      },
+      "stop_before_end_signal": {
+        "name": "Ustavi pred končnim signalom"
+      }
+    },
+    "button": {
+      "stop_program": {
+        "name": "Ustavi program"
       }
     }
   }

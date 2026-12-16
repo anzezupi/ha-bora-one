@@ -139,6 +139,8 @@ class BoraOneCoordinator(DataUpdateCoordinator[Cooktop]):
         self.stop_before_end_signal = False
         """Stop an oven programme just before it ends, so the end signal does not ring."""
         self._end_stop_sent = False
+        self._last_remaining: int | None = None
+        """Last known seconds to the end of the running oven programme."""
         self._pairing_lost = False
         self._pairing_failures = 0
         self._first_pairing_failure = 0.0
@@ -414,6 +416,8 @@ class BoraOneCoordinator(DataUpdateCoordinator[Cooktop]):
         if self._end_stop_sent:
             return "finished"
         remaining = programme_remaining(oven)
+        if remaining is None:
+            remaining = self._last_remaining
         if remaining is not None and remaining <= FINISHED_WITHIN_SECONDS:
             return "finished"
         if (
@@ -424,6 +428,24 @@ class BoraOneCoordinator(DataUpdateCoordinator[Cooktop]):
         ):
             return "finished"
         return "stopped"
+
+    def _track_programme(self, oven: Oven | None) -> None:
+        """Remember a countdown that ran out while the oven still reports running.
+
+        0 seconds left is decoded as no time at all. A time that disappears
+        with more than a few seconds left was removed, so it is forgotten.
+        """
+        if oven is None or not oven.is_running:
+            self._last_remaining = None
+            self._end_stop_sent = False
+            return
+        remaining = programme_remaining(oven)
+        if (
+            remaining is not None
+            or self._last_remaining is None
+            or self._last_remaining > FINISHED_WITHIN_SECONDS
+        ):
+            self._last_remaining = remaining
 
     @callback
     def _maybe_stop_before_end(self, cooktop: Cooktop) -> None:
@@ -517,6 +539,7 @@ class BoraOneCoordinator(DataUpdateCoordinator[Cooktop]):
             reason = self._programme_end_reason(old.oven)
             self.programme_result = reason
             self._fire(new, "programme_finished", reason=reason)
+        self._track_programme(new.oven)
 
         for position, zone in new.zones.items():
             if (prev := old.zones.get(position)) is None:
