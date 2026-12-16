@@ -150,23 +150,24 @@ oven's pairing mode.
 | Programme name, Cooking step | sensor | as reported by the oven (e.g. `CombiSteam` for convection), `—` without a programme |
 | Cooking chamber temperature / Target temperature | sensor (°C) | |
 | Cooking chamber humidity / Target humidity | sensor (%) | unknown for modes without humidity |
-| Core temperature / Target core temperature | sensor (°C) | core temperature probe; 0 without probe |
-| Cooking step end, Programme end | sensor | end as local time (HH:MM), `—` without a timer |
-| Egg timer end | sensor | egg timer set on the oven (HH:MM), if the firmware streams it |
-| Cooking step remaining, Programme remaining, Egg timer remaining | sensor | countdown as mm:ss (h:mm:ss from one hour), `--:--` without a timer |
+| Core temperature / Target core temperature | sensor (°C) | core temperature probe |
+| Cooking step end, Programme end | sensor (timestamp) | only with a timer |
+| Egg timer end | sensor (timestamp) | egg timer set on the oven, if the firmware streams it |
+| Cooking step remaining, Programme remaining, Egg timer remaining | sensor | disabled by default (a new state every second): countdown as mm:ss (h:mm:ss from one hour), `--:--` without a timer |
 | Programme progress | sensor (%) | read every 30 s while running |
 | Operating hours | sensor (h) | diagnostic |
 | Door | binary sensor (door) | firmware 01.08.009 never sends it: stays unknown |
 | Cooking, Paused, Child lock | binary sensor | |
 | Filter change, Odour filter lifetime | binary sensor / sensor | disabled by default: 01.08.009 reports a warning while the oven itself shows "good" |
 | Stop programme | button | stops the running programme, like StopCurrentDeviceFunction in the app |
-| Stop before end signal | switch (config, off by default) | stops a programme 2 s before its end: the oven then finishes without the end signal that rings until its screen is touched |
+| Stop before end signal | switch (config, off by default) | stops a programme 2 s before its end: the oven then finishes without the end signal that rings until its screen is touched. Uses the programme time; only manual cooking falls back to the step time, so an automatic programme is never stopped at the end of a step |
 | Programme result | sensor (enum) | `running`, then `finished` (ran to its end, also when stopped just before by the switch above) or `stopped` (cancelled) until the next programme starts or the oven switches off, `idle` before; use it in automations instead of the oven's end signal |
 
-While the oven is connected, values that do not apply right now (no
-programme, no timer, no probe, a mode without humidity) show `—`, `--:--` or
-0 instead of "unknown", so an idle oven does not look as if readings were
-missing. While the oven is off or disconnected they are unknown.
+While the oven is connected, the programme name, cooking step and countdowns
+show `—` or `--:--` when they do not apply (no programme, no timer).
+Temperatures, humidity, progress and end times stay unknown then, so no zeros
+reach the long-term statistics or trigger automations. While the oven is
+disconnected all of them are unknown.
 
 The oven only accepts the stop command. Starting programmes, presets,
 favourites or `StartDevice` (`bs_sys.generic.control.v1.BsControlService`)

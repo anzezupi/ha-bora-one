@@ -16,7 +16,6 @@ from homeassistant.components.sensor import (
 from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.util import dt as dt_util
 
 from .coordinator import BoraOneConfigEntry, BoraOneCoordinator
 from .entity import BoraOneEntity, BoraOneZoneEntity, end_time
@@ -61,8 +60,6 @@ class BoraOneSensorDescription(SensorEntityDescription):
     exists_fn: Callable[[BoraOneCoordinator], bool] = lambda _: True
     remaining_time: bool = False
     """value_fn returns seconds remaining; expose as end timestamp."""
-    clock_text: bool = False
-    """With remaining_time: show the end as local HH:MM text, a dash when there is none."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -73,17 +70,28 @@ class BoraOneZoneSensorDescription(SensorEntityDescription):
     remaining_time: bool = False
 
 
-# Shown by text sensors whose value does not apply right now (no programme,
-# no timer), so they do not read "unknown" as if a reading were missing.
+# Shown by text and countdown sensors while the oven is online but the value
+# does not apply (no programme, no timer). Offline they are unknown.
 NOT_ACTIVE = "—"
 NO_COUNTDOWN = "--:--"
 
 
 def _text(attribute: str) -> Callable[[Cooktop], Any]:
     def value(cooktop: Cooktop) -> Any:
-        if cooktop.oven is None:
+        if cooktop.oven is None or not cooktop.online:
             return None
         return getattr(cooktop.oven, attribute) or NOT_ACTIVE
+
+    return value
+
+
+def _countdown_of(attribute: str) -> Callable[[Cooktop], str | None]:
+    """mm:ss countdown of an oven time; unknown while the oven is offline."""
+
+    def value(cooktop: Cooktop) -> str | None:
+        if cooktop.oven is None or not cooktop.online:
+            return None
+        return _countdown(getattr(cooktop.oven, attribute))
 
     return value
 
@@ -112,18 +120,6 @@ def _is_oven(coordinator: BoraOneCoordinator) -> bool:
 def _oven(attr: str) -> Callable[[Cooktop], Any]:
     """Return a value function reading one Oven attribute."""
     return lambda c: getattr(c.oven, attr) if c.oven else None
-
-
-def _oven_or_zero(attr: str) -> Callable[[Cooktop], Any]:
-    """Like _oven, but 0 instead of unknown when the value does not apply right now."""
-
-    def value(cooktop: Cooktop) -> Any:
-        if cooktop.oven is None or not cooktop.online:
-            return None
-        reading = getattr(cooktop.oven, attr)
-        return 0 if reading is None else reading
-
-    return value
 
 
 COOKTOP_SENSORS: tuple[BoraOneSensorDescription, ...] = (
@@ -223,7 +219,7 @@ COOKTOP_SENSORS: tuple[BoraOneSensorDescription, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         exists_fn=_is_oven,
-        value_fn=_oven_or_zero("target_temperature"),
+        value_fn=_oven("target_temperature"),
     ),
     BoraOneSensorDescription(
         key="oven_humidity",
@@ -232,7 +228,7 @@ COOKTOP_SENSORS: tuple[BoraOneSensorDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         exists_fn=_is_oven,
-        value_fn=_oven_or_zero("current_humidity"),
+        value_fn=_oven("current_humidity"),
     ),
     BoraOneSensorDescription(
         key="oven_target_humidity",
@@ -240,7 +236,7 @@ COOKTOP_SENSORS: tuple[BoraOneSensorDescription, ...] = (
         device_class=SensorDeviceClass.HUMIDITY,
         native_unit_of_measurement=PERCENTAGE,
         exists_fn=_is_oven,
-        value_fn=_oven_or_zero("target_humidity"),
+        value_fn=_oven("target_humidity"),
     ),
     BoraOneSensorDescription(
         key="core_temperature",
@@ -249,7 +245,7 @@ COOKTOP_SENSORS: tuple[BoraOneSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         state_class=SensorStateClass.MEASUREMENT,
         exists_fn=_is_oven,
-        value_fn=_oven_or_zero("core_temperature"),
+        value_fn=_oven("core_temperature"),
     ),
     BoraOneSensorDescription(
         key="target_core_temperature",
@@ -257,47 +253,50 @@ COOKTOP_SENSORS: tuple[BoraOneSensorDescription, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         exists_fn=_is_oven,
-        value_fn=_oven_or_zero("target_core_temperature"),
+        value_fn=_oven("target_core_temperature"),
     ),
     BoraOneSensorDescription(
         key="step_end",
         translation_key="step_end",
+        device_class=SensorDeviceClass.TIMESTAMP,
         remaining_time=True,
-        clock_text=True,
         exists_fn=_is_oven,
         value_fn=_oven("step_remaining"),
     ),
     BoraOneSensorDescription(
         key="program_end",
         translation_key="program_end",
+        device_class=SensorDeviceClass.TIMESTAMP,
         remaining_time=True,
-        clock_text=True,
         exists_fn=_is_oven,
         value_fn=_oven("program_remaining"),
     ),
     BoraOneSensorDescription(
         key="step_remaining",
         translation_key="step_remaining",
+        entity_registry_enabled_default=False,
         exists_fn=_is_oven,
-        value_fn=lambda c: _countdown(c.oven.step_remaining) if c.oven else None,
+        value_fn=_countdown_of("step_remaining"),
     ),
     BoraOneSensorDescription(
         key="program_remaining",
         translation_key="program_remaining",
+        entity_registry_enabled_default=False,
         exists_fn=_is_oven,
-        value_fn=lambda c: _countdown(c.oven.program_remaining) if c.oven else None,
+        value_fn=_countdown_of("program_remaining"),
     ),
     BoraOneSensorDescription(
         key="egg_timer_remaining",
         translation_key="egg_timer_remaining",
+        entity_registry_enabled_default=False,
         exists_fn=_is_oven,
-        value_fn=lambda c: _countdown(c.oven.egg_timer_remaining) if c.oven else None,
+        value_fn=_countdown_of("egg_timer_remaining"),
     ),
     BoraOneSensorDescription(
         key="egg_timer_end",
         translation_key="egg_timer_end",
+        device_class=SensorDeviceClass.TIMESTAMP,
         remaining_time=True,
-        clock_text=True,
         exists_fn=_is_oven,
         value_fn=_oven("egg_timer_remaining"),
     ),
@@ -306,7 +305,7 @@ COOKTOP_SENSORS: tuple[BoraOneSensorDescription, ...] = (
         translation_key="program_progress",
         native_unit_of_measurement=PERCENTAGE,
         exists_fn=_is_oven,
-        value_fn=_oven_or_zero("program_progress"),
+        value_fn=_oven("program_progress"),
     ),
     BoraOneSensorDescription(
         key="operating_hours",
@@ -421,17 +420,10 @@ class BoraOneSensor(BoraOneEntity, _EndTimeSensor):
         self._update_value()
 
     def _update_value(self) -> None:
-        raw = self.entity_description.value_fn(self.cooktop)
-        if self.entity_description.clock_text:
-            self._end = end_time(raw, self._end)
-            if self._end is not None:
-                self._attr_native_value = dt_util.as_local(self._end).strftime("%H:%M")
-            elif self.cooktop.oven is not None and self.cooktop.online:
-                self._attr_native_value = NOT_ACTIVE
-            else:
-                self._attr_native_value = None
-            return
-        self._attr_native_value = self._value(raw, self.entity_description.remaining_time)
+        self._attr_native_value = self._value(
+            self.entity_description.value_fn(self.cooktop),
+            self.entity_description.remaining_time,
+        )
 
     @callback
     def _handle_coordinator_update(self) -> None:

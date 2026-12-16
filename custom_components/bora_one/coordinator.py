@@ -32,12 +32,34 @@ from .const import (
 from .demo import DEMO_POSITIONS, demo_snapshot
 from .device import BoraBleDevice, BoraOvenDevice, create_device
 from .mapper import map_cooktop, map_oven, offline_cooktop
-from .models import AssistProgram, Cooktop, ExtractorMode, Oven, ZonePosition, ZoneState
+from .models import (
+    AssistProgram,
+    Cooktop,
+    ExtractorMode,
+    Oven,
+    OvenProgram,
+    ZonePosition,
+    ZoneState,
+)
 
 # Seconds before the end at which "stop before end signal" stops the programme.
 END_STOP_SECONDS = 2
 # A programme that ends with at most this much time left ran to its end.
 FINISHED_WITHIN_SECONDS = 5
+
+
+def programme_remaining(oven: Oven) -> int | None:
+    """Seconds until the whole programme ends, None when not known.
+
+    Only manual cooking has a single step, so only there the step time is the
+    programme time. An automatic programme without a programme time is never
+    ended early: stopping at the end of its first step would cut it short.
+    """
+    if oven.program_remaining is not None:
+        return oven.program_remaining
+    if oven.program is OvenProgram.MANUAL_COOKING:
+        return oven.step_remaining
+    return None
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -391,9 +413,7 @@ class BoraOneCoordinator(DataUpdateCoordinator[Cooktop]):
         """Tell a programme that ran to its end from one that was cancelled."""
         if self._end_stop_sent:
             return "finished"
-        remaining = (
-            oven.program_remaining if oven.program_remaining is not None else oven.step_remaining
-        )
+        remaining = programme_remaining(oven)
         if remaining is not None and remaining <= FINISHED_WITHIN_SECONDS:
             return "finished"
         if (
@@ -411,9 +431,7 @@ class BoraOneCoordinator(DataUpdateCoordinator[Cooktop]):
         if oven is None or not oven.is_running:
             self._end_stop_sent = False
             return
-        remaining = (
-            oven.program_remaining if oven.program_remaining is not None else oven.step_remaining
-        )
+        remaining = programme_remaining(oven)
         if (
             not self.stop_before_end_signal
             or self._end_stop_sent
