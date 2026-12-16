@@ -1,7 +1,7 @@
 # BORA One for Home Assistant
 
 [![GitHub release](https://img.shields.io/github/v/release/anzezupi/ha-bora-one)](https://github.com/anzezupi/ha-bora-one/releases)
-[![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/)
+[![HACS](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz/)
 [![Validate](https://github.com/anzezupi/ha-bora-one/actions/workflows/validate.yml/badge.svg)](https://github.com/anzezupi/ha-bora-one/actions/workflows/validate.yml)
 [![Buy me a coffee](https://img.shields.io/badge/☕_Buy_me_a_coffee-PayPal-0070BA?logo=paypal&logoColor=white)](https://paypal.me/anzezupi)
 
@@ -46,9 +46,7 @@ the cooktop is switched on again.
 
 ## Installation
 
-1. In HACS search for **BORA One** and download it. If it is not listed yet,
-   add it first: HACS → ⋮ → *Custom repositories* →
-   `https://github.com/anzezupi/ha-bora-one`, type *Integration*.
+1. In HACS search for **BORA One** and download it.
 2. Restart Home Assistant.
 3. Switch the cooktop on. Home Assistant should discover it; otherwise go to
    *Settings → Devices & services → Add integration → BORA One*.
@@ -158,6 +156,10 @@ oven's pairing mode.
 | Door | binary sensor (door) | firmware 01.08.009 never sends it: stays unknown |
 | Cooking, Paused, Child lock | binary sensor | |
 | Filter change, Odour filter lifetime | binary sensor / sensor | disabled by default: 01.08.009 reports a warning while the oven itself shows "good" |
+| Error code | sensor | BORA error code(s), or `none` |
+| Error | binary sensor (problem) | |
+| Bluetooth connection | binary sensor | on while connected |
+| Allow Bluetooth connection | switch | release the oven for the phone app |
 | Stop programme | button | stops the running programme, like StopCurrentDeviceFunction in the app |
 
 The oven only accepts the stop command. Starting programmes, presets,
