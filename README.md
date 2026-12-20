@@ -171,6 +171,10 @@ Temperatures, humidity, progress and end times stay unknown then, so no zeros
 reach the long-term statistics or trigger automations. While the oven is
 disconnected all of them are unknown.
 
+After being switched off, the oven runs a shutdown phase (programme name
+`Shutdown program`) for up to about 20 minutes before it disconnects. It does
+not count as cooking: the status is *standby* and the programme result stays.
+
 The oven only accepts the stop command. Starting programmes, presets,
 favourites or `StartDevice` (`bs_sys.generic.control.v1.BsControlService`)
 are answered with NOT_FOUND on firmware 01.08.009, and there is no command

@@ -190,11 +190,16 @@ class Oven:
     filter_warning: bool | None = None
     filter_lifetime_raw: int | None = None
     operating_hours: int | None = None
+    shutting_down: bool = False
+    """Running its shutdown phase after being switched off, not cooking."""
 
     @property
     def is_running(self) -> bool:
         """Return True while a programme runs (paused counts as running)."""
-        return self.operating_state in (OvenOperatingState.RUNNING, OvenOperatingState.PAUSED)
+        return not self.shutting_down and self.operating_state in (
+            OvenOperatingState.RUNNING,
+            OvenOperatingState.PAUSED,
+        )
 
 
 @dataclass(slots=True)

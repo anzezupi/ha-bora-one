@@ -78,8 +78,11 @@ def overview(
     program_remaining: int = 0,
     door_closed: bool = True,
     core: tuple[float, float] | None = None,
+    name: str | None = None,
 ) -> bytes:
-    xbo = wire.uint(1, 120) + wire.string(5, "Brot" if program else "")
+    if name is None:
+        name = "Brot" if program else ""
+    xbo = wire.uint(1, 120) + wire.string(5, name)
     if core is not None:
         xbo += wire.blob(4, wire.uint(1, 1) + _float(2, core[0]) + _float(3, core[1]))
     body = wire.uint(3, program) + wire.uint(5, target) + wire.uint(6, temperature)
@@ -438,6 +441,38 @@ async def test_programme_result_after_countdown_ran_out(
     peer.push(oven.STREAM_PATH, device_status(state=1))
     await hass.async_block_till_done()
     assert _state(hass, result) == "stopped"
+
+
+async def test_shutdown_phase_is_not_cooking(
+    hass: HomeAssistant, bluetooth: FakeBluetooth, peer: FakeBoraPeer
+) -> None:
+    """Switched off by hand, the oven reports running for minutes without a programme."""
+    oven_peer(peer, **RUNNING)
+    await _setup(hass)
+    fired = []
+    hass.bus.async_listen("bora_one_event", lambda e: fired.append(e.data["type"]))
+    left = {"step_remaining": 1, "program_remaining": 1}
+    peer.push(oven.STREAM_PATH, device_status(**{**RUNNING, **left}))
+    await hass.async_block_till_done()
+    peer.push(oven.STREAM_PATH, device_status(state=1))
+    await hass.async_block_till_done()
+    assert fired == ["cooking_finished", "programme_finished"]
+
+    for program in (0, 3):
+        shutdown = {"program": program, "name": "SHUTDOWN_PROGRAM", "step_remaining": 943}
+        peer.push(oven.STREAM_PATH, device_status(state=2, **shutdown))
+        await hass.async_block_till_done()
+        assert _state(hass, f"sensor.{P}_status") == "standby"
+        assert _state(hass, f"binary_sensor.{P}_cooking") == "off"
+        assert _state(hass, f"sensor.{P}_programme_name") == "Shutdown program"
+        assert _state(hass, f"sensor.{P}_programme_result") == "finished"
+    assert fired == ["cooking_finished", "programme_finished"]
+
+    # A real programme afterwards counts again.
+    peer.push(oven.STREAM_PATH, device_status(**RUNNING))
+    await hass.async_block_till_done()
+    assert _state(hass, f"sensor.{P}_status") == "cooking"
+    assert _state(hass, f"sensor.{P}_programme_result") == "running"
 
 
 async def test_oven_switched_off(

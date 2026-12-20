@@ -228,6 +228,15 @@ def _program_name(name: str | None) -> str | None:
     return name
 
 
+def _is_shutting_down(overview: dict[str, Any]) -> bool:
+    """Return True in the phase an X BO runs for minutes after being switched off.
+
+    It reports "running" with programme "none" and the name "Shutdown program".
+    """
+    name = (overview.get("xbo") or {}).get("program_name") or ""
+    return overview.get("program") == OvenProgram.NONE or name.upper().startswith("SHUTDOWN")
+
+
 def _positive(value: int | None) -> int | None:
     return value if value is not None and value > 0 else None
 
@@ -261,6 +270,7 @@ def map_oven_state(status: dict[str, Any], full: dict[str, Any] | None) -> Oven:
         filter_warning=xbo.get("filter_time_limit_warning") if xbo else None,
         filter_lifetime_raw=xbo.get("remaining_filter_lifetime") if xbo else None,
         operating_hours=status.get("operating_hours"),
+        shutting_down=state == OvenOperatingState.RUNNING and _is_shutting_down(overview),
     )
     if full and oven.is_running:
         oven.program_progress = full.get("program_progress")
