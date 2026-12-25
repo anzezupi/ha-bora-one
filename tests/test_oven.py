@@ -19,7 +19,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
@@ -413,7 +413,7 @@ async def test_programme_result(
     result = f"sensor.{P}_programme_result"
     assert _state(hass, result) == "running"
     fired = []
-    hass.bus.async_listen("bora_one_event", lambda e: fired.append(e.data))
+    hass.bus.async_listen("bora_one_event", callback(lambda e: fired.append(e.data)))
     idle = {"state": 1}
 
     # Cancelled with ten minutes left.
@@ -470,7 +470,7 @@ async def test_shutdown_phase_is_not_cooking(
     oven_peer(peer, **RUNNING)
     await _setup(hass)
     fired = []
-    hass.bus.async_listen("bora_one_event", lambda e: fired.append(e.data["type"]))
+    hass.bus.async_listen("bora_one_event", callback(lambda e: fired.append(e.data["type"])))
     left = {"step_remaining": 1, "program_remaining": 1}
     peer.push(oven.STREAM_PATH, device_status(**{**RUNNING, **left}))
     await hass.async_block_till_done()
