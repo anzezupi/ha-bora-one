@@ -137,8 +137,9 @@ def decode_overview(body: bytes) -> dict[str, Any]:
         "target_temperature": message.int32(5),
         "current_temperature": message.int32(6),
         # Optional fields: absent means the mode has no humidity, not 0 %.
-        "target_humidity": message.uint(7) if message.has(7) else None,
-        "current_humidity": message.uint(8) if message.has(8) else None,
+        # Signed: without humidity the firmware also sends -50 ... -1.
+        "target_humidity": message.int32(7) if message.has(7) else None,
+        "current_humidity": message.int32(8) if message.has(8) else None,
         "step_remaining": message.int32(9),
         "xbo": _optional(message, 10, _xbo_overview),
         "has_hz": message.has(11),
@@ -171,19 +172,19 @@ def decode_status(body: bytes) -> dict[str, Any]:
 def decode_egg_timer(body: bytes) -> dict[str, Any]:
     """Decode bs_sys.generic.timer.v1.EggTimerResponse."""
     message = Message(body)
-    return {"remaining": message.uint(1) if message.has(1) else None}
+    return {"remaining": message.int32(1) if message.has(1) else None}
 
 
 def decode_full_status(body: bytes) -> dict[str, Any]:
     """Decode bs_sys.generic.status.v1.FullStatusResponse."""
     message = Message(body)
     return {
-        "automatic_program_id": message.uint(1),
-        "current_step": message.uint(2),
-        "step_progress": message.uint(3),
-        "program_progress": message.uint(4),
-        "step_time_running": message.uint(5),
-        "program_time_running": message.uint(6),
+        "automatic_program_id": message.int32(1),
+        "current_step": message.int32(2),
+        "step_progress": message.int32(3),
+        "program_progress": message.int32(4),
+        "step_time_running": message.int32(5),
+        "program_time_running": message.int32(6),
         "overview": _optional(message, 7, decode_overview),
-        "seconds_until_start": message.uint(8),
+        "seconds_until_start": message.int32(8),
     }

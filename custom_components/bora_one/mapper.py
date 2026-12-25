@@ -241,6 +241,11 @@ def _positive(value: int | None) -> int | None:
     return value if value is not None and value > 0 else None
 
 
+def _percent(value: int | None) -> int | None:
+    """Return a percentage, None for the out-of-range values sent when it does not apply."""
+    return value if value is not None and 0 <= value <= 100 else None
+
+
 def map_oven_state(status: dict[str, Any], full: dict[str, Any] | None) -> Oven:
     """Build an Oven from a decoded DeviceStatus and the optional full status."""
     overview = status.get("overview") or {}
@@ -260,8 +265,8 @@ def map_oven_state(status: dict[str, Any], full: dict[str, Any] | None) -> Oven:
         cooking_step=overview.get("cooking_step") or None,
         current_temperature=overview.get("current_temperature"),
         target_temperature=_positive(overview.get("target_temperature")),
-        current_humidity=overview.get("current_humidity"),
-        target_humidity=_positive(overview.get("target_humidity")),
+        current_humidity=_percent(overview.get("current_humidity")),
+        target_humidity=_positive(_percent(overview.get("target_humidity"))),
         core_temperature=core.get("current") or None,
         target_core_temperature=core.get("target") or None,
         step_remaining=_positive(overview.get("step_remaining")),
@@ -273,7 +278,7 @@ def map_oven_state(status: dict[str, Any], full: dict[str, Any] | None) -> Oven:
         shutting_down=state == OvenOperatingState.RUNNING and _is_shutting_down(overview),
     )
     if full and oven.is_running:
-        oven.program_progress = full.get("program_progress")
+        oven.program_progress = _percent(full.get("program_progress"))
     return oven
 
 

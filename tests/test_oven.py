@@ -158,6 +158,26 @@ def test_codecs() -> None:
     assert oven.decode_overview(overview() + wire.uint(13, 0))["door_open"] is True
 
 
+def test_negative_placeholders_are_unknown() -> None:
+    """During HotAir an X BO sends humidity -50 ... -1, seen as 2**64 - 50 before."""
+    for value in (-50, -1):
+        negative = value + 2**64
+        view = overview(program=2, humidity=negative, target_humidity=negative)
+        assert oven.decode_overview(view)["current_humidity"] == value
+        body = wire.uint(1, 1) + wire.uint(2, 2) + wire.blob(4, wire.blob(1, view))
+        state = {
+            "oven": oven.decode_status(body),
+            "full": oven.decode_full_status(wire.uint(4, negative)),
+            "egg_timer": oven.decode_egg_timer(wire.uint(1, negative)),
+        }
+        model = map_oven("id", "x", {}, state).oven
+        assert model.is_running
+        assert model.current_humidity is None
+        assert model.target_humidity is None
+        assert model.program_progress is None
+        assert model.egg_timer_remaining is None
+
+
 def test_mapping() -> None:
     """The oven model takes temperatures, times and states from the status."""
     state = {"oven": oven.decode_status(device_status(**RUNNING)), "full": {"program_progress": 25}}
