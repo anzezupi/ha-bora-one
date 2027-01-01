@@ -1,0 +1,579 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Ajouter BORA One",
+        "description": "Connectez une table de cuisson BORA en Bluetooth, ou ajoutez une table de cuisson simulée pour essayer l'intégration.",
+        "menu_options": {
+          "bluetooth_pick": "Table de cuisson BORA (Bluetooth)",
+          "demo": "Table de cuisson de démonstration (simulée)"
+        }
+      },
+      "bluetooth_pick": {
+        "title": "Choisissez votre table de cuisson",
+        "data": {
+          "address": "Table de cuisson"
+        }
+      },
+      "pair": {
+        "title": "Associer {name}",
+        "description": "1. Allumez la table de cuisson. La touche **Connect** de la table de cuisson doit être faiblement éclairée (connectivité activée).\n2. Sur votre téléphone, désactivez le Bluetooth pour que l'application BORA One n'occupe pas la table de cuisson.\n3. Cliquez sur **Valider** et regardez la table de cuisson. Quand la touche **Connect** se met à clignoter, appuyez dessus une fois pour autoriser l'association. Si elle ne clignote jamais, Home Assistant n'a pas pu joindre la table de cuisson.\n\nHome Assistant lit seulement l'état de la table de cuisson ; il ne la commande jamais."
+      }
+    },
+    "error": {
+      "pairing_failed": "L'association n'a pas été confirmée sur la table de cuisson. Réessayez et appuyez sur la touche Connect quand elle clignote. Détails : {error}",
+      "cannot_connect": "Connexion à la table de cuisson impossible. Vérifiez qu'elle est allumée, à portée de l'adaptateur Bluetooth, et que le Bluetooth du téléphone est désactivé. Détails : {error}",
+      "unknown": "Erreur inattendue : {error}",
+      "pairing_in_progress": "Une association avec cette table de cuisson est déjà en cours. Attendez qu'elle se termine."
+    },
+    "abort": {
+      "already_configured": "Cette table de cuisson est déjà configurée.",
+      "no_devices_found": "Aucune table de cuisson BORA trouvée. Allumez la table de cuisson et vérifiez que Home Assistant dispose d'un adaptateur ou d'un proxy Bluetooth à proximité.",
+      "not_supported": "Cet appareil n'est pas une table de cuisson BORA prise en charge.",
+      "reauth_successful": "Association renouvelée."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "online": {
+        "name": "Connexion Bluetooth"
+      },
+      "cooking": {
+        "name": "Cuisson en cours"
+      },
+      "residual_heat": {
+        "name": "Chaleur résiduelle"
+      },
+      "paused": {
+        "name": "En pause"
+      },
+      "child_lock": {
+        "name": "Sécurité enfant"
+      },
+      "cleaning_lock": {
+        "name": "Verrouillage de nettoyage"
+      },
+      "problem": {
+        "name": "Erreur"
+      },
+      "extractor_running": {
+        "name": "Aspiration en marche"
+      },
+      "filter_service": {
+        "name": "Remplacement du filtre à odeurs"
+      },
+      "door": {
+        "name": "Porte"
+      },
+      "oven_filter_warning": {
+        "name": "Remplacement du filtre"
+      },
+      "front_left_active": {
+        "name": "Zone avant gauche active"
+      },
+      "front_left_residual_heat": {
+        "name": "Chaleur résiduelle zone avant gauche"
+      },
+      "front_left_assist_confirmation": {
+        "name": "Confirmation Assist requise zone avant gauche"
+      },
+      "back_left_active": {
+        "name": "Zone arrière gauche active"
+      },
+      "back_left_residual_heat": {
+        "name": "Chaleur résiduelle zone arrière gauche"
+      },
+      "back_left_assist_confirmation": {
+        "name": "Confirmation Assist requise zone arrière gauche"
+      },
+      "back_right_active": {
+        "name": "Zone arrière droite active"
+      },
+      "back_right_residual_heat": {
+        "name": "Chaleur résiduelle zone arrière droite"
+      },
+      "back_right_assist_confirmation": {
+        "name": "Confirmation Assist requise zone arrière droite"
+      },
+      "front_right_active": {
+        "name": "Zone avant droite active"
+      },
+      "front_right_residual_heat": {
+        "name": "Chaleur résiduelle zone avant droite"
+      },
+      "front_right_assist_confirmation": {
+        "name": "Confirmation Assist requise zone avant droite"
+      },
+      "mid_back_active": {
+        "name": "Zone centrale arrière active"
+      },
+      "mid_back_residual_heat": {
+        "name": "Chaleur résiduelle zone centrale arrière"
+      },
+      "mid_back_assist_confirmation": {
+        "name": "Confirmation Assist requise zone centrale arrière"
+      },
+      "mid_front_active": {
+        "name": "Zone centrale avant active"
+      },
+      "mid_front_residual_heat": {
+        "name": "Chaleur résiduelle zone centrale avant"
+      },
+      "mid_front_assist_confirmation": {
+        "name": "Confirmation Assist requise zone centrale avant"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "État",
+        "state": {
+          "off": "Éteint",
+          "standby": "En veille",
+          "cooking": "Cuisson",
+          "paused": "En pause",
+          "after_run": "Arrêt différé",
+          "error": "Erreur"
+        }
+      },
+      "active_zones": {
+        "name": "Zones actives"
+      },
+      "error": {
+        "name": "Code d'erreur"
+      },
+      "extractor_mode": {
+        "name": "Mode d'aspiration",
+        "state": {
+          "off": "Éteint",
+          "manual": "Manuel",
+          "automatic": "Automatique",
+          "power_boost": "Puissance maximale (P)",
+          "after_run": "Arrêt différé"
+        }
+      },
+      "extractor_fan_level": {
+        "name": "Niveau d'aspiration"
+      },
+      "after_run_end": {
+        "name": "Fin de l'arrêt différé"
+      },
+      "after_run_duration": {
+        "name": "Durée de l'arrêt différé"
+      },
+      "filter_lifetime": {
+        "name": "Durée de vie du filtre à odeurs (valeur brute)"
+      },
+      "oven_program": {
+        "name": "Programme",
+        "state": {
+          "none": "Aucun programme",
+          "manual_cooking": "Cuisson manuelle",
+          "automatic_cooking": "Programme automatique",
+          "special_program": "Programme spécial",
+          "cleaning": "Nettoyage"
+        }
+      },
+      "oven_program_name": {
+        "name": "Nom du programme"
+      },
+      "oven_cooking_step": {
+        "name": "Étape de cuisson"
+      },
+      "oven_temperature": {
+        "name": "Température de la chambre de cuisson"
+      },
+      "oven_target_temperature": {
+        "name": "Température cible"
+      },
+      "oven_humidity": {
+        "name": "Humidité de la chambre de cuisson"
+      },
+      "oven_target_humidity": {
+        "name": "Humidité cible"
+      },
+      "core_temperature": {
+        "name": "Température à cœur"
+      },
+      "target_core_temperature": {
+        "name": "Température à cœur cible"
+      },
+      "step_end": {
+        "name": "Fin de l'étape de cuisson"
+      },
+      "program_end": {
+        "name": "Fin du programme"
+      },
+      "program_progress": {
+        "name": "Progression du programme"
+      },
+      "operating_hours": {
+        "name": "Heures de fonctionnement"
+      },
+      "front_left_state": {
+        "name": "État zone avant gauche",
+        "state": {
+          "off": "Éteint",
+          "on": "Allumé",
+          "power_boost": "Puissance maximale (P)",
+          "keep_warm": "Maintien au chaud",
+          "heat_up": "Montée en température automatique",
+          "assist": "Assist",
+          "residual_heat": "Chaleur résiduelle"
+        }
+      },
+      "front_left_power_level": {
+        "name": "Niveau de puissance zone avant gauche"
+      },
+      "front_left_timer_end": {
+        "name": "Fin du minuteur zone avant gauche"
+      },
+      "front_left_keep_warm_mode": {
+        "name": "Maintien au chaud zone avant gauche",
+        "state": {
+          "none": "Aucun",
+          "melting": "Faire fondre",
+          "keep_warm": "Maintien au chaud",
+          "simmering": "Mijoter"
+        }
+      },
+      "front_left_assist_program": {
+        "name": "Programme Assist zone avant gauche",
+        "state": {
+          "none": "Aucun",
+          "pasta": "Bouillir (pâtes)",
+          "frying": "Poêler",
+          "grill": "Griller",
+          "steamer": "Cuire à la vapeur",
+          "quickstart": "Démarrage rapide",
+          "warming": "Réchauffer",
+          "coffee": "Café",
+          "hold": "Maintenir",
+          "other": "Autre"
+        }
+      },
+      "front_left_assist_phase": {
+        "name": "Phase Assist zone avant gauche",
+        "state": {
+          "none": "Aucun",
+          "preheat": "Préchauffage",
+          "confirmation_required": "Confirmation requise",
+          "active": "Active",
+          "expired": "Terminé"
+        }
+      },
+      "front_left_assist_target_temperature": {
+        "name": "Température cible Assist zone avant gauche"
+      },
+      "back_left_state": {
+        "name": "État zone arrière gauche",
+        "state": {
+          "off": "Éteint",
+          "on": "Allumé",
+          "power_boost": "Puissance maximale (P)",
+          "keep_warm": "Maintien au chaud",
+          "heat_up": "Montée en température automatique",
+          "assist": "Assist",
+          "residual_heat": "Chaleur résiduelle"
+        }
+      },
+      "back_left_power_level": {
+        "name": "Niveau de puissance zone arrière gauche"
+      },
+      "back_left_timer_end": {
+        "name": "Fin du minuteur zone arrière gauche"
+      },
+      "back_left_keep_warm_mode": {
+        "name": "Maintien au chaud zone arrière gauche",
+        "state": {
+          "none": "Aucun",
+          "melting": "Faire fondre",
+          "keep_warm": "Maintien au chaud",
+          "simmering": "Mijoter"
+        }
+      },
+      "back_left_assist_program": {
+        "name": "Programme Assist zone arrière gauche",
+        "state": {
+          "none": "Aucun",
+          "pasta": "Bouillir (pâtes)",
+          "frying": "Poêler",
+          "grill": "Griller",
+          "steamer": "Cuire à la vapeur",
+          "quickstart": "Démarrage rapide",
+          "warming": "Réchauffer",
+          "coffee": "Café",
+          "hold": "Maintenir",
+          "other": "Autre"
+        }
+      },
+      "back_left_assist_phase": {
+        "name": "Phase Assist zone arrière gauche",
+        "state": {
+          "none": "Aucun",
+          "preheat": "Préchauffage",
+          "confirmation_required": "Confirmation requise",
+          "active": "Active",
+          "expired": "Terminé"
+        }
+      },
+      "back_left_assist_target_temperature": {
+        "name": "Température cible Assist zone arrière gauche"
+      },
+      "back_right_state": {
+        "name": "État zone arrière droite",
+        "state": {
+          "off": "Éteint",
+          "on": "Allumé",
+          "power_boost": "Puissance maximale (P)",
+          "keep_warm": "Maintien au chaud",
+          "heat_up": "Montée en température automatique",
+          "assist": "Assist",
+          "residual_heat": "Chaleur résiduelle"
+        }
+      },
+      "back_right_power_level": {
+        "name": "Niveau de puissance zone arrière droite"
+      },
+      "back_right_timer_end": {
+        "name": "Fin du minuteur zone arrière droite"
+      },
+      "back_right_keep_warm_mode": {
+        "name": "Maintien au chaud zone arrière droite",
+        "state": {
+          "none": "Aucun",
+          "melting": "Faire fondre",
+          "keep_warm": "Maintien au chaud",
+          "simmering": "Mijoter"
+        }
+      },
+      "back_right_assist_program": {
+        "name": "Programme Assist zone arrière droite",
+        "state": {
+          "none": "Aucun",
+          "pasta": "Bouillir (pâtes)",
+          "frying": "Poêler",
+          "grill": "Griller",
+          "steamer": "Cuire à la vapeur",
+          "quickstart": "Démarrage rapide",
+          "warming": "Réchauffer",
+          "coffee": "Café",
+          "hold": "Maintenir",
+          "other": "Autre"
+        }
+      },
+      "back_right_assist_phase": {
+        "name": "Phase Assist zone arrière droite",
+        "state": {
+          "none": "Aucun",
+          "preheat": "Préchauffage",
+          "confirmation_required": "Confirmation requise",
+          "active": "Active",
+          "expired": "Terminé"
+        }
+      },
+      "back_right_assist_target_temperature": {
+        "name": "Température cible Assist zone arrière droite"
+      },
+      "front_right_state": {
+        "name": "État zone avant droite",
+        "state": {
+          "off": "Éteint",
+          "on": "Allumé",
+          "power_boost": "Puissance maximale (P)",
+          "keep_warm": "Maintien au chaud",
+          "heat_up": "Montée en température automatique",
+          "assist": "Assist",
+          "residual_heat": "Chaleur résiduelle"
+        }
+      },
+      "front_right_power_level": {
+        "name": "Niveau de puissance zone avant droite"
+      },
+      "front_right_timer_end": {
+        "name": "Fin du minuteur zone avant droite"
+      },
+      "front_right_keep_warm_mode": {
+        "name": "Maintien au chaud zone avant droite",
+        "state": {
+          "none": "Aucun",
+          "melting": "Faire fondre",
+          "keep_warm": "Maintien au chaud",
+          "simmering": "Mijoter"
+        }
+      },
+      "front_right_assist_program": {
+        "name": "Programme Assist zone avant droite",
+        "state": {
+          "none": "Aucun",
+          "pasta": "Bouillir (pâtes)",
+          "frying": "Poêler",
+          "grill": "Griller",
+          "steamer": "Cuire à la vapeur",
+          "quickstart": "Démarrage rapide",
+          "warming": "Réchauffer",
+          "coffee": "Café",
+          "hold": "Maintenir",
+          "other": "Autre"
+        }
+      },
+      "front_right_assist_phase": {
+        "name": "Phase Assist zone avant droite",
+        "state": {
+          "none": "Aucun",
+          "preheat": "Préchauffage",
+          "confirmation_required": "Confirmation requise",
+          "active": "Active",
+          "expired": "Terminé"
+        }
+      },
+      "front_right_assist_target_temperature": {
+        "name": "Température cible Assist zone avant droite"
+      },
+      "mid_back_state": {
+        "name": "État zone centrale arrière",
+        "state": {
+          "off": "Éteint",
+          "on": "Allumé",
+          "power_boost": "Puissance maximale (P)",
+          "keep_warm": "Maintien au chaud",
+          "heat_up": "Montée en température automatique",
+          "assist": "Assist",
+          "residual_heat": "Chaleur résiduelle"
+        }
+      },
+      "mid_back_power_level": {
+        "name": "Niveau de puissance zone centrale arrière"
+      },
+      "mid_back_timer_end": {
+        "name": "Fin du minuteur zone centrale arrière"
+      },
+      "mid_back_keep_warm_mode": {
+        "name": "Maintien au chaud zone centrale arrière",
+        "state": {
+          "none": "Aucun",
+          "melting": "Faire fondre",
+          "keep_warm": "Maintien au chaud",
+          "simmering": "Mijoter"
+        }
+      },
+      "mid_back_assist_program": {
+        "name": "Programme Assist zone centrale arrière",
+        "state": {
+          "none": "Aucun",
+          "pasta": "Bouillir (pâtes)",
+          "frying": "Poêler",
+          "grill": "Griller",
+          "steamer": "Cuire à la vapeur",
+          "quickstart": "Démarrage rapide",
+          "warming": "Réchauffer",
+          "coffee": "Café",
+          "hold": "Maintenir",
+          "other": "Autre"
+        }
+      },
+      "mid_back_assist_phase": {
+        "name": "Phase Assist zone centrale arrière",
+        "state": {
+          "none": "Aucun",
+          "preheat": "Préchauffage",
+          "confirmation_required": "Confirmation requise",
+          "active": "Active",
+          "expired": "Terminé"
+        }
+      },
+      "mid_back_assist_target_temperature": {
+        "name": "Température cible Assist zone centrale arrière"
+      },
+      "mid_front_state": {
+        "name": "État zone centrale avant",
+        "state": {
+          "off": "Éteint",
+          "on": "Allumé",
+          "power_boost": "Puissance maximale (P)",
+          "keep_warm": "Maintien au chaud",
+          "heat_up": "Montée en température automatique",
+          "assist": "Assist",
+          "residual_heat": "Chaleur résiduelle"
+        }
+      },
+      "mid_front_power_level": {
+        "name": "Niveau de puissance zone centrale avant"
+      },
+      "mid_front_timer_end": {
+        "name": "Fin du minuteur zone centrale avant"
+      },
+      "mid_front_keep_warm_mode": {
+        "name": "Maintien au chaud zone centrale avant",
+        "state": {
+          "none": "Aucun",
+          "melting": "Faire fondre",
+          "keep_warm": "Maintien au chaud",
+          "simmering": "Mijoter"
+        }
+      },
+      "mid_front_assist_program": {
+        "name": "Programme Assist zone centrale avant",
+        "state": {
+          "none": "Aucun",
+          "pasta": "Bouillir (pâtes)",
+          "frying": "Poêler",
+          "grill": "Griller",
+          "steamer": "Cuire à la vapeur",
+          "quickstart": "Démarrage rapide",
+          "warming": "Réchauffer",
+          "coffee": "Café",
+          "hold": "Maintenir",
+          "other": "Autre"
+        }
+      },
+      "mid_front_assist_phase": {
+        "name": "Phase Assist zone centrale avant",
+        "state": {
+          "none": "Aucun",
+          "preheat": "Préchauffage",
+          "confirmation_required": "Confirmation requise",
+          "active": "Active",
+          "expired": "Terminé"
+        }
+      },
+      "mid_front_assist_target_temperature": {
+        "name": "Température cible Assist zone centrale avant"
+      },
+      "egg_timer_end": {
+        "name": "Fin du minuteur"
+      },
+      "step_remaining": {
+        "name": "Temps restant de l'étape de cuisson"
+      },
+      "program_remaining": {
+        "name": "Temps restant du programme"
+      },
+      "egg_timer_remaining": {
+        "name": "Temps restant du minuteur"
+      },
+      "programme_result": {
+        "name": "Résultat du programme",
+        "state": {
+          "idle": "Inactif",
+          "running": "En cours",
+          "finished": "Terminé",
+          "stopped": "Arrêté"
+        }
+      }
+    },
+    "switch": {
+      "bluetooth_connection": {
+        "name": "Autoriser la connexion Bluetooth"
+      },
+      "stop_before_end_signal": {
+        "name": "Arrêter avant le signal de fin"
+      }
+    },
+    "button": {
+      "stop_program": {
+        "name": "Arrêter le programme"
+      }
+    }
+  }
+}
