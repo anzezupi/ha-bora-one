@@ -8,6 +8,7 @@ from homeassistant import config_entries
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.bora_one.const import CONF_MODE, DOMAIN, MODE_BLUETOOTH, MODE_DEMO, SERVICE_UUID
 
@@ -137,6 +138,22 @@ async def test_bluetooth_discovery(hass: HomeAssistant, bluetooth, peer) -> None
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == EXPECTED_DATA
+
+
+async def test_configured_while_pairing_form_is_open(hass: HomeAssistant, bluetooth, peer) -> None:
+    """A form left open does not add the same appliance a second time."""
+    info = SimpleNamespace(address=ADDRESS, name="X PURE", service_uuids=[SERVICE_UUID])
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_BLUETOOTH}, data=info
+    )
+    assert result["step_id"] == "pair"
+    MockConfigEntry(domain=DOMAIN, unique_id=ADDRESS, data=EXPECTED_DATA).add_to_hass(hass)
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+    assert not peer.requests
 
 
 async def test_demo_flow(hass: HomeAssistant) -> None:

@@ -176,6 +176,10 @@ class BoraOneConfigFlow(ConfigFlow, domain=DOMAIN):
         detail = ""
         if user_input is not None:
             assert self._address is not None
+            if self.source != SOURCE_REAUTH:
+                # Set up by another flow while this form was open: do not take
+                # the link from it, nor add the appliance a second time.
+                self._abort_if_unique_id_configured()
             try:
                 kind = (
                     self._get_reauth_entry().data.get(CONF_KIND)
@@ -203,6 +207,7 @@ class BoraOneConfigFlow(ConfigFlow, domain=DOMAIN):
                     return self.async_update_reload_and_abort(
                         self._get_reauth_entry(), data=data
                     )
+                self._abort_if_unique_id_configured()
                 title = f"BORA {details[CONF_MODEL]}" if details[CONF_MODEL] else self._name
                 return self.async_create_entry(title=title, data=data)
         return self.async_show_form(
