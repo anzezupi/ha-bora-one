@@ -179,6 +179,29 @@ def test_negative_placeholders_are_unknown() -> None:
         assert model.egg_timer_remaining is None
 
 
+def test_cleaning_without_progress() -> None:
+    """Messages of an X BO (01.08.009) half-way through an intensive cleaning."""
+    status = oven.decode_status(
+        bytes.fromhex(
+            "080110021a0608fb0210f201223e0a3c18043040523608ceae08180122191d00008042"
+            "25666680422d9a998042359a9980423d00c080422a134d41494e54454e414e43455f50"
+            "524f4752414d"
+        )
+    )
+    full = oven.decode_full_status(
+        bytes.fromhex(
+            "08ffffffffffffffffff0110feffffffffffffffff013a3c18043040523608ceae0818"
+            "0122191d0000804225666680422d9a998042359a9980423d9a9980422a134d41494e54"
+            "454e414e43455f50524f4752414d"
+        )
+    )
+    model = map_oven("id", "x", {}, {"oven": status, "full": full}).oven
+    assert model.is_running
+    assert model.program is OvenProgram.CLEANING
+    assert model.current_temperature == 64
+    assert model.program_progress is None
+
+
 def test_mapping() -> None:
     """The oven model takes temperatures, times and states from the status."""
     state = {"oven": oven.decode_status(device_status(**RUNNING)), "full": {"program_progress": 25}}
