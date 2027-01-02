@@ -68,6 +68,20 @@ def programme_remaining(oven: Oven) -> int | None:
         return oven.step_remaining
     return None
 
+
+def _result_remaining(oven: Oven) -> int | None:
+    """Seconds left, used to judge how a programme ended once it is over.
+
+    A special programme (reheating on an X BO) only sends its step time. It is
+    not known whether all of them have a single step, so that time is good
+    enough to judge the end afterwards, but not to stop the programme early.
+    """
+    remaining = programme_remaining(oven)
+    if remaining is None and oven.program is OvenProgram.SPECIAL_PROGRAM:
+        return oven.step_remaining
+    return remaining
+
+
 _LOGGER = logging.getLogger(__name__)
 
 CONF_ZONES = "zones"
@@ -427,7 +441,7 @@ class BoraOneCoordinator(DataUpdateCoordinator[Cooktop]):
         """Tell a programme that ran to its end from one that was cancelled."""
         if self._end_stop_sent:
             return "finished"
-        remaining = programme_remaining(oven)
+        remaining = _result_remaining(oven)
         if remaining is None:
             remaining = self._last_remaining
         if remaining is not None and remaining <= FINISHED_WITHIN_SECONDS:
@@ -455,7 +469,7 @@ class BoraOneCoordinator(DataUpdateCoordinator[Cooktop]):
             self._last_remaining = None
             self._end_stop_sent = False
             return
-        remaining = programme_remaining(oven)
+        remaining = _result_remaining(oven)
         if (
             remaining is not None
             or self._last_remaining is None
