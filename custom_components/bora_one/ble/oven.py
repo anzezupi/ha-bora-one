@@ -136,8 +136,8 @@ def decode_overview(body: bytes) -> dict[str, Any]:
         "cooking_step": message.text(4),
         "target_temperature": message.int32(5),
         "current_temperature": message.int32(6),
-        # Optional fields: absent means the mode has no humidity, not 0 %.
-        # Signed: without humidity the firmware also sends -50 ... -1.
+        # Optional fields: absent without humidity, also when it is set to 0 %.
+        # Signed: the oven can be set from -100 % (dry out) to +100 % (add steam).
         "target_humidity": message.int32(7) if message.has(7) else None,
         "current_humidity": message.int32(8) if message.has(8) else None,
         "step_remaining": message.int32(9),

@@ -159,8 +159,11 @@ def test_codecs() -> None:
     assert oven.decode_overview(overview() + wire.uint(13, 0))["door_open"] is True
 
 
-def test_negative_placeholders_are_unknown() -> None:
-    """During HotAir an X BO sends humidity -50 ... -1, seen as 2**64 - 50 before."""
+def test_negative_values() -> None:
+    """Humidity goes down to -100 %; a negative progress or timer is unknown.
+
+    During HotAir an X BO sends humidity -50 ... -1, seen as 2**64 - 50 before.
+    """
     for value in (-50, -1):
         negative = value + 2**64
         view = overview(program=2, humidity=negative, target_humidity=negative)
@@ -173,10 +176,35 @@ def test_negative_placeholders_are_unknown() -> None:
         }
         model = map_oven("id", "x", {}, state).oven
         assert model.is_running
-        assert model.current_humidity is None
-        assert model.target_humidity is None
+        assert model.current_humidity == value
+        assert model.target_humidity == value
         assert model.program_progress is None
         assert model.egg_timer_remaining is None
+
+    for value in (-101, 101):
+        view = {"current_humidity": value, "target_humidity": value}
+        model = map_oven("id", "x", {}, {"oven": {"overview": view}}).oven
+        assert model.current_humidity is None
+        assert model.target_humidity is None
+
+
+async def test_negative_humidity_of_a_dry_reheating(
+    hass: HomeAssistant, bluetooth: FakeBluetooth, peer: FakeBoraPeer
+) -> None:
+    """A message of an X BO (01.08.009) while reheating with humidity set to -20 %."""
+    oven_peer(peer)
+    await _setup(hass)
+    peer.push(
+        oven.STREAM_PATH,
+        bytes.fromhex(
+            "080110021a0508fe02100922600a5e1803220a436f6d6269537465616d286e307238ecffffffff"
+            "ffffffff0140ecffffffffffffffff014803523208ceae08180122191d0000ea42253373eb422d"
+            "33b3eb42356766ec423dcc8cea422a0f5350454349414c5f50524f4752414d"
+        ),
+    )
+    await hass.async_block_till_done()
+    assert _state(hass, f"sensor.{P}_target_humidity") == "-20"
+    assert _state(hass, f"sensor.{P}_cooking_chamber_humidity") == "-20"
 
 
 def test_cleaning_without_progress() -> None:
