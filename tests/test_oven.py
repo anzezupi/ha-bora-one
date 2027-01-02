@@ -523,6 +523,57 @@ async def test_programme_result_of_cleaning_is_unknown(
     assert _state(hass, result) == "stopped"
 
 
+# The end of a dry reheating on an X BO (01.08.009): 3 s, 2 s, no time left.
+REHEATING_END = [
+    bytes.fromhex(
+        "080110021a0508fe02100922600a5e1803220a436f6d6269537465616d286e307238ecffffffff"
+        "ffffffff0140ecffffffffffffffff014803523208ceae08180122191d0000ea42253373eb422d"
+        "33b3eb42356766ec423dcc8cea422a0f5350454349414c5f50524f4752414d"
+    ),
+    bytes.fromhex(
+        "080110021a0508fe02100922600a5e1803220a436f6d6269537465616d286e307238ecffffffff"
+        "ffffffff0140ecffffffffffffffff014802523208ceae08180122191d0000ea42259a19eb422d"
+        "6766eb42356726ec423d0040ea422a0f5350454349414c5f50524f4752414d"
+    ),
+    bytes.fromhex(
+        "080110021a0508fe021009225e0a5c1803220a436f6d6269537465616d286e307238ecffffffff"
+        "ffffffff0140ecffffffffffffffff01523208ceae08180122191d0000e84225cdccea422d9a19"
+        "eb42359ad9eb423d34f3e9422a0f5350454349414c5f50524f4752414d"
+    ),
+]
+
+
+async def test_programme_result_of_special_programme(
+    hass: HomeAssistant, bluetooth: FakeBluetooth, peer: FakeBoraPeer
+) -> None:
+    """A special programme only sends its step time; it is judged by it, never stopped early."""
+    reheating = {"state": 2, "program": 3, "name": "SPECIAL_PROGRAM"}
+    oven_peer(peer, **reheating, step_remaining=600)
+    stop_path = oven.CONTROL_SERVICE + "StopCurrentDeviceFunction"
+    peer.status[stop_path] = b""
+    await _setup(hass)
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": f"switch.{P}_stop_before_end_signal"}, blocking=True
+    )
+    result = f"sensor.{P}_programme_result"
+
+    for message in REHEATING_END:
+        peer.push(oven.STREAM_PATH, message)
+        await hass.async_block_till_done()
+    assert _state(hass, result) == "running"
+    assert stop_path not in peer.requests
+    peer.push(oven.STREAM_PATH, device_status(state=1))
+    await hass.async_block_till_done()
+    assert _state(hass, result) == "finished"
+
+    # Cancelled with five minutes left.
+    peer.push(oven.STREAM_PATH, device_status(**reheating, step_remaining=300))
+    await hass.async_block_till_done()
+    peer.push(oven.STREAM_PATH, device_status(state=1))
+    await hass.async_block_till_done()
+    assert _state(hass, result) == "stopped"
+
+
 async def test_programme_result_after_countdown_ran_out(
     hass: HomeAssistant, bluetooth: FakeBluetooth, peer: FakeBoraPeer
 ) -> None:
