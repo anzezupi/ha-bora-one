@@ -1,0 +1,579 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Tilføj BORA One",
+        "description": "Forbind en BORA-kogeplade via Bluetooth, eller tilføj en simuleret kogeplade for at prøve integrationen.",
+        "menu_options": {
+          "bluetooth_pick": "BORA-kogeplade (Bluetooth)",
+          "demo": "Demo-kogeplade (simuleret)"
+        }
+      },
+      "bluetooth_pick": {
+        "title": "Vælg din kogeplade",
+        "data": {
+          "address": "Kogeplade"
+        }
+      },
+      "pair": {
+        "title": "Par med {name}",
+        "description": "1. Tænd kogepladen. Knappen **Connect** på kogepladen skal lyse svagt (forbindelse slået til).\n2. Slå Bluetooth fra på din telefon, så BORA One-appen ikke holder fast i kogepladen.\n3. Klik på **Send**, og hold øje med kogepladen. Når knappen **Connect** begynder at pulsere, skal du trykke på den én gang for at tillade parring. Hvis den aldrig pulserer, kunne Home Assistant ikke nå kogepladen.\n\nHome Assistant læser kun kogepladens status og styrer den aldrig."
+      }
+    },
+    "error": {
+      "pairing_failed": "Parringen blev ikke bekræftet på kogepladen. Prøv igen, og tryk på den pulserende Connect-knap. Detaljer: {error}",
+      "cannot_connect": "Kunne ikke oprette forbindelse til kogepladen. Sørg for, at den er tændt og inden for rækkevidde af Bluetooth-adapteren, og at telefonen har Bluetooth slået fra. Detaljer: {error}",
+      "unknown": "Uventet fejl: {error}",
+      "pairing_in_progress": "Parring med denne kogeplade er allerede i gang. Vent, til den er færdig."
+    },
+    "abort": {
+      "already_configured": "Denne kogeplade er allerede konfigureret.",
+      "no_devices_found": "Ingen BORA-kogeplade fundet. Tænd kogepladen, og tjek, at Home Assistant har en Bluetooth-adapter eller -proxy i nærheden.",
+      "not_supported": "Denne enhed er ikke en understøttet BORA-kogeplade.",
+      "reauth_successful": "Parringen er fornyet."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "online": {
+        "name": "Bluetooth-forbindelse"
+      },
+      "cooking": {
+        "name": "Tilbereder"
+      },
+      "residual_heat": {
+        "name": "Restvarme"
+      },
+      "paused": {
+        "name": "Pause"
+      },
+      "child_lock": {
+        "name": "Børnesikring"
+      },
+      "cleaning_lock": {
+        "name": "Rengøringslås"
+      },
+      "problem": {
+        "name": "Fejl"
+      },
+      "extractor_running": {
+        "name": "Udsugning kører"
+      },
+      "filter_service": {
+        "name": "Skift lugtfilter"
+      },
+      "door": {
+        "name": "Dør"
+      },
+      "oven_filter_warning": {
+        "name": "Skift filter"
+      },
+      "front_left_active": {
+        "name": "Venstre for aktiv"
+      },
+      "front_left_residual_heat": {
+        "name": "Venstre for restvarme"
+      },
+      "front_left_assist_confirmation": {
+        "name": "Venstre for: Assist-bekræftelse påkrævet"
+      },
+      "back_left_active": {
+        "name": "Venstre bag aktiv"
+      },
+      "back_left_residual_heat": {
+        "name": "Venstre bag restvarme"
+      },
+      "back_left_assist_confirmation": {
+        "name": "Venstre bag: Assist-bekræftelse påkrævet"
+      },
+      "back_right_active": {
+        "name": "Højre bag aktiv"
+      },
+      "back_right_residual_heat": {
+        "name": "Højre bag restvarme"
+      },
+      "back_right_assist_confirmation": {
+        "name": "Højre bag: Assist-bekræftelse påkrævet"
+      },
+      "front_right_active": {
+        "name": "Højre for aktiv"
+      },
+      "front_right_residual_heat": {
+        "name": "Højre for restvarme"
+      },
+      "front_right_assist_confirmation": {
+        "name": "Højre for: Assist-bekræftelse påkrævet"
+      },
+      "mid_back_active": {
+        "name": "Midt bag aktiv"
+      },
+      "mid_back_residual_heat": {
+        "name": "Midt bag restvarme"
+      },
+      "mid_back_assist_confirmation": {
+        "name": "Midt bag: Assist-bekræftelse påkrævet"
+      },
+      "mid_front_active": {
+        "name": "Midt for aktiv"
+      },
+      "mid_front_residual_heat": {
+        "name": "Midt for restvarme"
+      },
+      "mid_front_assist_confirmation": {
+        "name": "Midt for: Assist-bekræftelse påkrævet"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "off": "Slukket",
+          "standby": "Standby",
+          "cooking": "Tilbereder",
+          "paused": "Pause",
+          "after_run": "Efterløb",
+          "error": "Fejl"
+        }
+      },
+      "active_zones": {
+        "name": "Aktive kogezoner"
+      },
+      "error": {
+        "name": "Fejlkode"
+      },
+      "extractor_mode": {
+        "name": "Udsugningstilstand",
+        "state": {
+          "off": "Slukket",
+          "manual": "Manuel",
+          "automatic": "Automatisk",
+          "power_boost": "Power-trin (P)",
+          "after_run": "Efterløb"
+        }
+      },
+      "extractor_fan_level": {
+        "name": "Udsugningstrin"
+      },
+      "after_run_end": {
+        "name": "Efterløb slut"
+      },
+      "after_run_duration": {
+        "name": "Efterløbets varighed"
+      },
+      "filter_lifetime": {
+        "name": "Lugtfilterets levetid (rå)"
+      },
+      "oven_program": {
+        "name": "Program",
+        "state": {
+          "none": "Intet program",
+          "manual_cooking": "Manuel tilberedning",
+          "automatic_cooking": "Automatisk program",
+          "special_program": "Specialprogram",
+          "cleaning": "Rengøring"
+        }
+      },
+      "oven_program_name": {
+        "name": "Programnavn"
+      },
+      "oven_cooking_step": {
+        "name": "Tilberedningstrin"
+      },
+      "oven_temperature": {
+        "name": "Ovnrumstemperatur"
+      },
+      "oven_target_temperature": {
+        "name": "Måltemperatur"
+      },
+      "oven_humidity": {
+        "name": "Ovnrumsfugtighed"
+      },
+      "oven_target_humidity": {
+        "name": "Målfugtighed"
+      },
+      "core_temperature": {
+        "name": "Kernetemperatur"
+      },
+      "target_core_temperature": {
+        "name": "Mål for kernetemperatur"
+      },
+      "step_end": {
+        "name": "Tilberedningstrin slut"
+      },
+      "program_end": {
+        "name": "Program slut"
+      },
+      "program_progress": {
+        "name": "Programforløb"
+      },
+      "operating_hours": {
+        "name": "Driftstimer"
+      },
+      "front_left_state": {
+        "name": "Venstre for tilstand",
+        "state": {
+          "off": "Slukket",
+          "on": "Tændt",
+          "power_boost": "Power-trin (P)",
+          "keep_warm": "Varmhold",
+          "heat_up": "Automatisk opvarmning",
+          "assist": "Assist",
+          "residual_heat": "Restvarme"
+        }
+      },
+      "front_left_power_level": {
+        "name": "Venstre for effekttrin"
+      },
+      "front_left_timer_end": {
+        "name": "Venstre for timer slut"
+      },
+      "front_left_keep_warm_mode": {
+        "name": "Venstre for varmhold",
+        "state": {
+          "none": "Ingen",
+          "melting": "Smeltning",
+          "keep_warm": "Varmhold",
+          "simmering": "Simring"
+        }
+      },
+      "front_left_assist_program": {
+        "name": "Venstre for Assist-program",
+        "state": {
+          "none": "Intet",
+          "pasta": "Pasta",
+          "frying": "Steg",
+          "grill": "Grill",
+          "steamer": "Damp",
+          "quickstart": "Hurtigstart",
+          "warming": "Opvarmning",
+          "coffee": "Kaffe",
+          "hold": "Hold",
+          "other": "Andet"
+        }
+      },
+      "front_left_assist_phase": {
+        "name": "Venstre for Assist-fase",
+        "state": {
+          "none": "Ingen",
+          "preheat": "Forvarmer",
+          "confirmation_required": "Bekræftelse påkrævet",
+          "active": "Aktiv",
+          "expired": "Færdig"
+        }
+      },
+      "front_left_assist_target_temperature": {
+        "name": "Venstre for Assist-måltemperatur"
+      },
+      "back_left_state": {
+        "name": "Venstre bag tilstand",
+        "state": {
+          "off": "Slukket",
+          "on": "Tændt",
+          "power_boost": "Power-trin (P)",
+          "keep_warm": "Varmhold",
+          "heat_up": "Automatisk opvarmning",
+          "assist": "Assist",
+          "residual_heat": "Restvarme"
+        }
+      },
+      "back_left_power_level": {
+        "name": "Venstre bag effekttrin"
+      },
+      "back_left_timer_end": {
+        "name": "Venstre bag timer slut"
+      },
+      "back_left_keep_warm_mode": {
+        "name": "Venstre bag varmhold",
+        "state": {
+          "none": "Ingen",
+          "melting": "Smeltning",
+          "keep_warm": "Varmhold",
+          "simmering": "Simring"
+        }
+      },
+      "back_left_assist_program": {
+        "name": "Venstre bag Assist-program",
+        "state": {
+          "none": "Intet",
+          "pasta": "Pasta",
+          "frying": "Steg",
+          "grill": "Grill",
+          "steamer": "Damp",
+          "quickstart": "Hurtigstart",
+          "warming": "Opvarmning",
+          "coffee": "Kaffe",
+          "hold": "Hold",
+          "other": "Andet"
+        }
+      },
+      "back_left_assist_phase": {
+        "name": "Venstre bag Assist-fase",
+        "state": {
+          "none": "Ingen",
+          "preheat": "Forvarmer",
+          "confirmation_required": "Bekræftelse påkrævet",
+          "active": "Aktiv",
+          "expired": "Færdig"
+        }
+      },
+      "back_left_assist_target_temperature": {
+        "name": "Venstre bag Assist-måltemperatur"
+      },
+      "back_right_state": {
+        "name": "Højre bag tilstand",
+        "state": {
+          "off": "Slukket",
+          "on": "Tændt",
+          "power_boost": "Power-trin (P)",
+          "keep_warm": "Varmhold",
+          "heat_up": "Automatisk opvarmning",
+          "assist": "Assist",
+          "residual_heat": "Restvarme"
+        }
+      },
+      "back_right_power_level": {
+        "name": "Højre bag effekttrin"
+      },
+      "back_right_timer_end": {
+        "name": "Højre bag timer slut"
+      },
+      "back_right_keep_warm_mode": {
+        "name": "Højre bag varmhold",
+        "state": {
+          "none": "Ingen",
+          "melting": "Smeltning",
+          "keep_warm": "Varmhold",
+          "simmering": "Simring"
+        }
+      },
+      "back_right_assist_program": {
+        "name": "Højre bag Assist-program",
+        "state": {
+          "none": "Intet",
+          "pasta": "Pasta",
+          "frying": "Steg",
+          "grill": "Grill",
+          "steamer": "Damp",
+          "quickstart": "Hurtigstart",
+          "warming": "Opvarmning",
+          "coffee": "Kaffe",
+          "hold": "Hold",
+          "other": "Andet"
+        }
+      },
+      "back_right_assist_phase": {
+        "name": "Højre bag Assist-fase",
+        "state": {
+          "none": "Ingen",
+          "preheat": "Forvarmer",
+          "confirmation_required": "Bekræftelse påkrævet",
+          "active": "Aktiv",
+          "expired": "Færdig"
+        }
+      },
+      "back_right_assist_target_temperature": {
+        "name": "Højre bag Assist-måltemperatur"
+      },
+      "front_right_state": {
+        "name": "Højre for tilstand",
+        "state": {
+          "off": "Slukket",
+          "on": "Tændt",
+          "power_boost": "Power-trin (P)",
+          "keep_warm": "Varmhold",
+          "heat_up": "Automatisk opvarmning",
+          "assist": "Assist",
+          "residual_heat": "Restvarme"
+        }
+      },
+      "front_right_power_level": {
+        "name": "Højre for effekttrin"
+      },
+      "front_right_timer_end": {
+        "name": "Højre for timer slut"
+      },
+      "front_right_keep_warm_mode": {
+        "name": "Højre for varmhold",
+        "state": {
+          "none": "Ingen",
+          "melting": "Smeltning",
+          "keep_warm": "Varmhold",
+          "simmering": "Simring"
+        }
+      },
+      "front_right_assist_program": {
+        "name": "Højre for Assist-program",
+        "state": {
+          "none": "Intet",
+          "pasta": "Pasta",
+          "frying": "Steg",
+          "grill": "Grill",
+          "steamer": "Damp",
+          "quickstart": "Hurtigstart",
+          "warming": "Opvarmning",
+          "coffee": "Kaffe",
+          "hold": "Hold",
+          "other": "Andet"
+        }
+      },
+      "front_right_assist_phase": {
+        "name": "Højre for Assist-fase",
+        "state": {
+          "none": "Ingen",
+          "preheat": "Forvarmer",
+          "confirmation_required": "Bekræftelse påkrævet",
+          "active": "Aktiv",
+          "expired": "Færdig"
+        }
+      },
+      "front_right_assist_target_temperature": {
+        "name": "Højre for Assist-måltemperatur"
+      },
+      "mid_back_state": {
+        "name": "Midt bag tilstand",
+        "state": {
+          "off": "Slukket",
+          "on": "Tændt",
+          "power_boost": "Power-trin (P)",
+          "keep_warm": "Varmhold",
+          "heat_up": "Automatisk opvarmning",
+          "assist": "Assist",
+          "residual_heat": "Restvarme"
+        }
+      },
+      "mid_back_power_level": {
+        "name": "Midt bag effekttrin"
+      },
+      "mid_back_timer_end": {
+        "name": "Midt bag timer slut"
+      },
+      "mid_back_keep_warm_mode": {
+        "name": "Midt bag varmhold",
+        "state": {
+          "none": "Ingen",
+          "melting": "Smeltning",
+          "keep_warm": "Varmhold",
+          "simmering": "Simring"
+        }
+      },
+      "mid_back_assist_program": {
+        "name": "Midt bag Assist-program",
+        "state": {
+          "none": "Intet",
+          "pasta": "Pasta",
+          "frying": "Steg",
+          "grill": "Grill",
+          "steamer": "Damp",
+          "quickstart": "Hurtigstart",
+          "warming": "Opvarmning",
+          "coffee": "Kaffe",
+          "hold": "Hold",
+          "other": "Andet"
+        }
+      },
+      "mid_back_assist_phase": {
+        "name": "Midt bag Assist-fase",
+        "state": {
+          "none": "Ingen",
+          "preheat": "Forvarmer",
+          "confirmation_required": "Bekræftelse påkrævet",
+          "active": "Aktiv",
+          "expired": "Færdig"
+        }
+      },
+      "mid_back_assist_target_temperature": {
+        "name": "Midt bag Assist-måltemperatur"
+      },
+      "mid_front_state": {
+        "name": "Midt for tilstand",
+        "state": {
+          "off": "Slukket",
+          "on": "Tændt",
+          "power_boost": "Power-trin (P)",
+          "keep_warm": "Varmhold",
+          "heat_up": "Automatisk opvarmning",
+          "assist": "Assist",
+          "residual_heat": "Restvarme"
+        }
+      },
+      "mid_front_power_level": {
+        "name": "Midt for effekttrin"
+      },
+      "mid_front_timer_end": {
+        "name": "Midt for timer slut"
+      },
+      "mid_front_keep_warm_mode": {
+        "name": "Midt for varmhold",
+        "state": {
+          "none": "Ingen",
+          "melting": "Smeltning",
+          "keep_warm": "Varmhold",
+          "simmering": "Simring"
+        }
+      },
+      "mid_front_assist_program": {
+        "name": "Midt for Assist-program",
+        "state": {
+          "none": "Intet",
+          "pasta": "Pasta",
+          "frying": "Steg",
+          "grill": "Grill",
+          "steamer": "Damp",
+          "quickstart": "Hurtigstart",
+          "warming": "Opvarmning",
+          "coffee": "Kaffe",
+          "hold": "Hold",
+          "other": "Andet"
+        }
+      },
+      "mid_front_assist_phase": {
+        "name": "Midt for Assist-fase",
+        "state": {
+          "none": "Ingen",
+          "preheat": "Forvarmer",
+          "confirmation_required": "Bekræftelse påkrævet",
+          "active": "Aktiv",
+          "expired": "Færdig"
+        }
+      },
+      "mid_front_assist_target_temperature": {
+        "name": "Midt for Assist-måltemperatur"
+      },
+      "egg_timer_end": {
+        "name": "Æggeur slut"
+      },
+      "step_remaining": {
+        "name": "Tilberedningstrin tilbage"
+      },
+      "program_remaining": {
+        "name": "Program tilbage"
+      },
+      "egg_timer_remaining": {
+        "name": "Æggeur tilbage"
+      },
+      "programme_result": {
+        "name": "Programresultat",
+        "state": {
+          "idle": "Inaktiv",
+          "running": "Kører",
+          "finished": "Færdig",
+          "stopped": "Stoppet"
+        }
+      }
+    },
+    "switch": {
+      "bluetooth_connection": {
+        "name": "Tillad Bluetooth-forbindelse"
+      },
+      "stop_before_end_signal": {
+        "name": "Stop før slutsignal"
+      }
+    },
+    "button": {
+      "stop_program": {
+        "name": "Stop program"
+      }
+    }
+  }
+}
