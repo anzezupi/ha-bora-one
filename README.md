@@ -147,7 +147,7 @@ oven's pairing mode.
 | Programme | sensor (enum) | no programme, manual cooking, automatic cooking, special program, cleaning |
 | Programme name, Cooking step | sensor | as reported by the oven (e.g. `CombiSteam` for convection), `—` without a programme |
 | Cooking chamber temperature / Target temperature | sensor (°C) | |
-| Cooking chamber humidity / Target humidity | sensor (%) | unknown for modes without humidity |
+| Cooking chamber humidity / Target humidity | sensor (%) | -100 to 100 as on the oven, negative when it dries the chamber; unknown without humidity (0 %) |
 | Core temperature / Target core temperature | sensor (°C) | core temperature probe |
 | Cooking step end, Programme end | sensor (timestamp) | only with a timer |
 | Egg timer end | sensor (timestamp) | egg timer set on the oven, if the firmware streams it |
