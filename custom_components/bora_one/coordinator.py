@@ -142,7 +142,7 @@ class BoraOneCoordinator(DataUpdateCoordinator[Cooktop]):
         self._demo_start = time.monotonic()
         self._closed = False
         self.programme_result = "idle"
-        """idle, finished or stopped: how the last oven programme ended."""
+        """idle, finished, stopped or unknown: how the last oven programme ended."""
         self.stop_before_end_signal = False
         """Stop an oven programme just before it ends, so the end signal does not ring."""
         self._end_stop_sent = False
@@ -439,6 +439,10 @@ class BoraOneCoordinator(DataUpdateCoordinator[Cooktop]):
             and oven.core_temperature >= oven.target_core_temperature - 1
         ):
             return "finished"
+        if remaining is None and oven.program is OvenProgram.CLEANING:
+            # An X BO sends no time while cleaning or drying, so a cleaning
+            # that ran to its end looks the same as a cancelled one.
+            return "unknown"
         return "stopped"
 
     def _track_programme(self, oven: Oven | None) -> None:

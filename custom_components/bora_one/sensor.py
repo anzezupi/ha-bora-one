@@ -454,7 +454,8 @@ class BoraOneProgrammeResultSensor(BoraOneEntity, SensorEntity):
             return None
         if oven.is_running:
             return "running"
-        return self.coordinator.programme_result
+        result = self.coordinator.programme_result
+        return None if result == "unknown" else result
 
 
 class BoraOneZoneSensor(BoraOneZoneEntity, _EndTimeSensor):

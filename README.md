@@ -163,7 +163,7 @@ oven's pairing mode.
 | Allow Bluetooth connection | switch | release the oven for the phone app |
 | Stop programme | button | stops the running programme, like StopCurrentDeviceFunction in the app |
 | Stop before end signal | switch (config, off by default) | stops a programme 2 s before its end: the oven then finishes without the end signal that rings until its screen is touched. Uses the programme time; only manual cooking falls back to the step time, so an automatic programme is never stopped at the end of a step |
-| Programme result | sensor (enum) | `running`, then `finished` (ran to its end, also when stopped just before by the switch above) or `stopped` (cancelled) until the next programme starts or the oven switches off, `idle` before; use it in automations instead of the oven's end signal |
+| Programme result | sensor (enum) | `running`, then `finished` (ran to its end, also when stopped just before by the switch above) or `stopped` (cancelled) until the next programme starts or the oven switches off, `idle` before; unknown after a cleaning or drying, because the oven sends no time then; use it in automations instead of the oven's end signal |
 
 While the oven is connected, the programme name, cooking step and countdowns
 show `—` or `--:--` when they do not apply (no programme, no timer).
@@ -189,7 +189,7 @@ signal.
 |---|---|
 | `switched_on` / `switched_off` | |
 | `cooking_started` / `cooking_finished` | |
-| `programme_finished` (oven) | `reason`: `finished` or `stopped` |
+| `programme_finished` (oven) | `reason`: `finished`, `stopped` or `unknown` (after a cleaning or drying) |
 | `zone_timer_finished` | `zone` |
 | `assist_target_reached` | `zone`, `temperature` |
 | `assist_finished` | `zone`, `program` |

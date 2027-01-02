@@ -497,6 +497,32 @@ async def test_programme_result(
     assert _state(hass, result) == "running"
 
 
+async def test_programme_result_of_cleaning_is_unknown(
+    hass: HomeAssistant, bluetooth: FakeBluetooth, peer: FakeBoraPeer
+) -> None:
+    """Without any time sent, a cleaning that ended may have finished or been stopped."""
+    cleaning = {"state": 2, "program": 4, "name": "MAINTENANCE_PROGRAM"}
+    oven_peer(peer, **cleaning)
+    await _setup(hass)
+    result = f"sensor.{P}_programme_result"
+    assert _state(hass, result) == "running"
+    fired = []
+    hass.bus.async_listen("bora_one_event", callback(lambda e: fired.append(e.data)))
+
+    peer.push(oven.STREAM_PATH, device_status(state=1))
+    await hass.async_block_till_done()
+    assert _state(hass, result) == "unknown"
+    assert {"type": "programme_finished", "reason": "unknown"}.items() <= fired[-1].items()
+
+    # The next programme is judged by its own time again.
+    peer.push(oven.STREAM_PATH, device_status(**RUNNING))
+    await hass.async_block_till_done()
+    assert _state(hass, result) == "running"
+    peer.push(oven.STREAM_PATH, device_status(state=1))
+    await hass.async_block_till_done()
+    assert _state(hass, result) == "stopped"
+
+
 async def test_programme_result_after_countdown_ran_out(
     hass: HomeAssistant, bluetooth: FakeBluetooth, peer: FakeBoraPeer
 ) -> None:
