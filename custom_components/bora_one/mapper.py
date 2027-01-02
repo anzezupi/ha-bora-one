@@ -279,9 +279,6 @@ def map_oven_state(status: dict[str, Any], full: dict[str, Any] | None) -> Oven:
     )
     if full and oven.is_running:
         oven.program_progress = _percent(full.get("program_progress"))
-        if oven.program is OvenProgram.CLEANING and not oven.program_progress:
-            # An X BO sends no progress while cleaning, which decodes as 0.
-            oven.program_progress = None
     return oven
 
 

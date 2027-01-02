@@ -182,7 +182,8 @@ def decode_full_status(body: bytes) -> dict[str, Any]:
         "automatic_program_id": message.int32(1),
         "current_step": message.int32(2),
         "step_progress": message.int32(3),
-        "program_progress": message.int32(4),
+        # Absent while cleaning or reheating: unknown, not 0 %.
+        "program_progress": message.int32(4) if message.has(4) else None,
         "step_time_running": message.int32(5),
         "program_time_running": message.int32(6),
         "overview": _optional(message, 7, decode_overview),

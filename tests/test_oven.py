@@ -202,6 +202,30 @@ def test_cleaning_without_progress() -> None:
     assert model.program_progress is None
 
 
+def test_special_programme_without_progress() -> None:
+    """Messages of an X BO (01.08.009) at the end of a dry reheating."""
+    status = oven.decode_status(
+        bytes.fromhex(
+            "080110021a0508fe02100922600a5e1803220a436f6d6269537465616d286e307238ecffffffff"
+            "ffffffff0140ecffffffffffffffff014802523208ceae08180122191d0000ea42259a19eb422d"
+            "6766eb42356726ec423d0040ea422a0f5350454349414c5f50524f4752414d"
+        )
+    )
+    full = oven.decode_full_status(
+        bytes.fromhex(
+            "08ffffffffffffffffff0110feffffffffffffffff013a5e1803220a436f6d6269537465616d28"
+            "6e307238ecffffffffffffffff0140ecffffffffffffffff014802523208ceae08180122191d00"
+            "00ea42259a19eb422d6766eb42356726ec423d0040ea422a0f5350454349414c5f50524f475241"
+            "4d"
+        )
+    )
+    model = map_oven("id", "x", {}, {"oven": status, "full": full}).oven
+    assert model.is_running
+    assert model.program is OvenProgram.SPECIAL_PROGRAM
+    assert model.step_remaining == 2
+    assert model.program_progress is None
+
+
 def test_mapping() -> None:
     """The oven model takes temperatures, times and states from the status."""
     state = {"oven": oven.decode_status(device_status(**RUNNING)), "full": {"program_progress": 25}}
